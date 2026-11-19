@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -33,10 +34,18 @@ public class GameManager : MonoBehaviour
         Debug.Log("Game state changed to: " + newState.ToString());
     }
 
-    public async void InitScene(string modelUri)
+    public async void InitScene(string messageDtoJson)
     {
+        InitMessageDto messageDto = JsonConvert.DeserializeObject<InitMessageDto>(messageDtoJson);
         SetState(AppState.LoadingModel);
-        LoadModel(modelUri);
+        LoadModel(messageDto.mainModelLocation);
+        if (messageDto.modelLocations != null)
+        {
+            foreach (string uri in messageDto.modelLocations)
+            {
+                LoadModel(uri);
+            }
+        }
         CameraManager.instance.SetActiveCamera(startCamera);
         SetState(AppState.Running);
     }

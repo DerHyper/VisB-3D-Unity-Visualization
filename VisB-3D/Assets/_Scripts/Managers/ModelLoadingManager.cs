@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using GLTFast;
+using Newtonsoft.Json;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -34,7 +35,9 @@ public class ModelLoadingManager : MonoBehaviour
 #if UNITY_EDITOR
         if (loadDebugModelFromDisk)
         {
-            GameManager.instance.InitScene(debugModelUri);
+            InitMessageDto dto = new InitMessageDto(debugModelUri, null);
+            string initMessage = JsonConvert.SerializeObject(dto);
+            GameManager.instance.InitScene(initMessage);
         }
 #endif
     }

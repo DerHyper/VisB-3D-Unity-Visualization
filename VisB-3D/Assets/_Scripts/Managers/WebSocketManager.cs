@@ -42,12 +42,13 @@ public class WebSocketManager : MonoBehaviour
     
     public void OnWebSocketMessage(string message)
     {
+        message = message.Trim();
         Debug.Log("Message from server: " + message);
 
         if (message.StartsWith(INIT_PREFIX))
         {
-            string modelUri = message.Substring(INIT_PREFIX.Length);
-            GameManager.instance.InitScene(modelUri);
+            string messageDtoJson = message.Substring(INIT_PREFIX.Length);
+            GameManager.instance.InitScene(messageDtoJson);
             ObjectManager.instance.ShowText(message);
             return;
         }
