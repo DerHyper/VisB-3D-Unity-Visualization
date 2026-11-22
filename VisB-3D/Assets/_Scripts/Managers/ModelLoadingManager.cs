@@ -1,10 +1,10 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using GLTFast;
+using GLTFast.Schema;
 using Newtonsoft.Json;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class ModelLoadingManager : MonoBehaviour
@@ -13,6 +13,8 @@ public class ModelLoadingManager : MonoBehaviour
     public event Action OnModelLoaded;
     [SerializeField]
     private Transform modelParent;
+    [SerializeField]
+    private Dictionary<Transform, bool> modelsToInitializationStatus = new();
     [SerializeField]
     private bool loadDebugModelFromDisk = false;
     [SerializeField]
@@ -55,7 +57,8 @@ public class ModelLoadingManager : MonoBehaviour
         bool success = await gltf.Load(uri, settings);
 
         if (success) {
-            await gltf.InstantiateMainSceneAsync(modelParent);
+            var container = InstantiateNewModelParent(uri);
+            await gltf.InstantiateMainSceneAsync(container);
             OnModelLoaded?.Invoke();
             return true;
         }
@@ -65,11 +68,37 @@ public class ModelLoadingManager : MonoBehaviour
         }
     }
 
+    private Transform InstantiateNewModelParent(string uriString)
+    {
+        string[] uriParts = uriString.Split("/");
+        string filename = uriParts[uriParts.Length - 1].Trim();
+        if (filename == "") {
+            // No 2 nodes should share a name, because we want them to be accessible via name
+            int currentNodes = modelsToInitializationStatus.Count;
+            filename = "Node" + currentNodes.ToString();
+        }
+        var container = new GameObject(filename).transform;
+        container.SetParent(modelParent);
+        modelsToInitializationStatus.Add(container, false);
+        return container;
+
+    }
+
     public void InitModelObjects()
     {
-        foreach (Transform child in modelParent)
+        List<Transform> uninitialized = modelsToInitializationStatus
+            .Where(e => !e.Value)
+            .Select(e => e.Key)
+            .ToList();
+
+        foreach (Transform model in uninitialized)
         {
-            AddStateUpdaterRecursively(child);
+            foreach (Transform child in model)
+            {
+                AddStateUpdaterRecursively(child);
+            }
+
+            modelsToInitializationStatus[model] = true;
         }
     }
 
@@ -87,7 +116,7 @@ public class ModelLoadingManager : MonoBehaviour
     private bool TryActivateCamera(Transform transform)
     {
         // Initially importet cameras are disables, so we have to enable them
-        Camera camera = transform.gameObject.GetComponent<Camera>();
+        UnityEngine.Camera camera = transform.gameObject.GetComponent<UnityEngine.Camera>();
         if (camera == null) return false;
         camera.enabled = true;
         return true;
