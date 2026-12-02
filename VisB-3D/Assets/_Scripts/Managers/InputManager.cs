@@ -37,6 +37,13 @@ public class InputManager : MonoBehaviour
 
         RegisterInputActions();
     }
+
+    private void Start()
+    {
+        // Meshes can have backwards oriented faces due to conversion errors.
+        Physics.queriesHitBackfaces = true;
+    }
+    
     private void Update()
     {
         if (isClickHolding)
